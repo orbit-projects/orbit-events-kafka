@@ -59,7 +59,7 @@ class KafkaTransportPlugin(Plugin):
     async def _check_connection(self, _: Mapping[str, object]) -> ControlResult:
         """Establish the bounded producer connection and retain it for normal plugin cleanup."""
         await self.transport.check_connection()
-        return ControlResult("Kafka producer connection is established.")
+        return ControlResult(summary="Kafka producer connection is established.")
 
 
 __all__ = ["KAFKA_EVENT_TRANSPORT_KEY", "KafkaTransportPlugin"]
