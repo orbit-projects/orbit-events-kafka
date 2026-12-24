@@ -5,7 +5,8 @@ contract. It is installed independently; neither Core nor the in-process Core ev
 `aiokafka` dependency.
 
 ```bash
-python -m pip install orbit-core orbit-events orbit-events-kafka
+# Run from the Orbit workspace root after checking out these sibling repositories.
+python -m pip install -e ./orbit-core -e ./orbit-events -e ./orbit-events-kafka
 ```
 
 ## Configure and publish
