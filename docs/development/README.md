@@ -30,10 +30,12 @@ exercised.
 ## Release readiness
 
 Before publishing, align the package version and alpha status in `pyproject.toml`, `CHANGELOG.md`,
-and release notes. Build and inspect both wheel and source distribution, confirming that the Kafka
-transport, plugin entry points, dependency metadata, license, and typing marker are included. Check
-that a clean installation resolves supported versions of Orbit Core, Orbit Events, and `aiokafka`,
-and that the advertised CPython 3.11–3.14 range matches the hosted matrix.
+and release notes. CI installs each built wheel and source distribution into separate temporary
+targets without resolving dependencies and verifies that the package imports from each target.
+Inspect both archives, confirming that the Kafka transport, plugin entry points, dependency
+metadata, license, and typing marker are included. Check that a clean installation resolves
+supported versions of Orbit Core, Orbit Events, and `aiokafka`, and that the advertised CPython
+3.11–3.14 range matches the hosted matrix.
 
 Review delivery changes against the README and operations guide. In particular, verify that
 automatic commits remain disabled, source offsets are committed only after handler success or a
