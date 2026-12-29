@@ -35,9 +35,7 @@ async def test_live_kafka_publishes_and_consumes_an_event() -> None:
     suffix = uuid4().hex
     event_name = "integration.ping"
     delivery_key = f"orbit-live-{suffix}"
-    received: asyncio.Future[Event[dict[str, str]]] = (
-        asyncio.get_running_loop().create_future()
-    )
+    received: asyncio.Future[Event[dict[str, str]]] = asyncio.get_running_loop().create_future()
     transport = KafkaEventTransport(
         KafkaConfig(
             bootstrap_servers=tuple(server.strip() for server in servers.split(",")),
