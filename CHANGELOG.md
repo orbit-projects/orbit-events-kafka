@@ -4,6 +4,8 @@ Notable user-facing changes are recorded here.
 
 ## Unreleased
 
+- Add an opt-in live Kafka publish/consume integration check.
+- Remove the workspace-specific sibling checkout installation example.
 - Remove stale local test, lint, type-check, and build results from the development guide.
 - Install the built wheel and source distribution into isolated targets and import the installed
   package in CI.

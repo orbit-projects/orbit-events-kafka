@@ -1,6 +1,7 @@
 # Orbit Events Kafka: development
 
-This package declares support for `>=3.11,<3.15` in `pyproject.toml`. That declaration is distinct from evidence that hosted CI ran.
+The package metadata supports Python 3.11 through 3.14. Check hosted CI separately for the status
+of automated runs.
 
 Use the checks for each language manifest present in this repository:
 
@@ -16,15 +17,30 @@ python -m pip install --upgrade 'setuptools>=84.1.0'
 pip-audit --skip-editable --progress-spinner off
 ```
 
-Optional SDKs and live-service tests are described by the package README. Do not run an opt-in live test against a shared or production service unless its own documentation explicitly supports that use.
+Live-service checks are opt-in and require an isolated broker. Do not point them at shared or
+production services.
 
 ## Contribution expectations
 
-Add focused regression coverage for behavior changes. Update the README and relevant guide when a contract, configuration option, security property, lifecycle rule, or operational assumption changes. Report the exact versions and services exercised; local checks do not imply hosted CI or release validation.
+Add focused regression coverage for behavior changes. Update the README and relevant guide when a
+contract, configuration option, security property, lifecycle rule, or operational assumption
+changes. Report the exact versions and services exercised; local checks do not imply hosted CI or
+release validation.
 
-The unit suite uses fake Kafka clients. It does not establish broker behavior, TLS/SASL
-configuration, consumer-group coordination, or deployed behavior. Check the hosted workflow for
-current CI results.
+The default unit suite uses fake Kafka clients. It does not establish broker behavior, TLS/SASL
+configuration, consumer-group coordination, or deployed behavior. A separate live check publishes
+and consumes an event against a broker configured by the operator:
+
+```bash
+export ORBIT_KAFKA_BOOTSTRAP_SERVERS='localhost:9092'
+pytest -q -m live tests/integration/test_kafka_live.py
+```
+
+The broker must permit topic creation for `orbit.integration.integration.ping`, or that topic must
+already exist. Each run uses a new consumer group and a unique delivery key. The default CI
+environment does not set the broker variable, so this check skips there. It uses plaintext Kafka
+configuration; the test does not verify TLS, SASL, managed brokers, or production deployment
+settings. Check the hosted workflow separately for the current unit-suite status.
 
 ## Release readiness
 

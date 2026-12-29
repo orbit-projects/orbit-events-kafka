@@ -30,6 +30,7 @@ packages = ["src/orbit_events_kafka"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+markers = ["live: connects to an externally configured Kafka broker"]
 
 [tool.ruff]
 line-length = 100
