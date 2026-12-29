@@ -4,6 +4,7 @@ Notable user-facing changes are recorded here.
 
 ## Unreleased
 
+- Remove generated test-environment and source-tree file listings from the architecture guide.
 - Add an opt-in live Kafka publish/consume integration check.
 - Remove the workspace-specific sibling checkout installation example.
 - Remove stale local test, lint, type-check, and build results from the development guide.
