@@ -4,10 +4,8 @@
 contract. It is installed independently; neither Core nor the in-process Core event bus gains an
 `aiokafka` dependency.
 
-```bash
-# Run from the Orbit workspace root after checking out these sibling repositories.
-python -m pip install -e ./orbit-core -e ./orbit-events -e ./orbit-events-kafka
-```
+Install Orbit Core, Orbit Events, and this adapter from the distributions or source checkouts
+selected for your application. The adapter declares Core and Events as package dependencies.
 
 ## Configure and publish
 
@@ -63,12 +61,17 @@ at-least-once behavior, not an atomic Kafka transaction.
 Provision the DLQ topic, its partitions, retention, ACLs, and monitoring before enabling it. Give
 the application least-privilege write access and restrict DLQ readers because the original payload
 may contain sensitive data. The adapter does not create topics, add a schema registry or outbox, or
-provide cross-service transactions. No live Kafka broker test is claimed by the fake-client unit
-suite.
+provide cross-service transactions. The default unit suite uses fake clients and does not establish
+broker behavior. An opt-in live broker check is documented in the
+[development guide](docs/development/README.md).
 
 ## Documentation
 
-The package-specific guides cover [architecture](docs/architecture/overview.md), [operations and security](docs/operations/README.md), and [development](docs/development/README.md), with [security guidance](docs/security/overview.md). See the [changelog](CHANGELOG.md) for notable changes. The [documentation index](docs/README.md) links to the full package overview and project policies.
+Read the [architecture](docs/architecture/overview.md),
+[operations and security](docs/operations/README.md), and
+[development](docs/development/README.md) guides. The [security guide](docs/security/overview.md)
+covers deployment controls. The [changelog](CHANGELOG.md) records user-facing changes, and the
+[documentation index](docs/README.md) links to project policies.
 
 ## Development and status
 
