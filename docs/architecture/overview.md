@@ -21,23 +21,6 @@ The following dependency declarations come from the checked-in manifests. Option
 
 Declared dependencies do not mean that optional providers or services are bundled with this package.
 
-## Implementation layout
-
-Representative implementation files in this checkout:
-
-- `.tox/wheel-install-final/orbit_events_kafka/__init__.py`
-- `.tox/wheel-install-final/orbit_events_kafka/config.py`
-- `.tox/wheel-install-final/orbit_events_kafka/plugin.py`
-- `.tox/wheel-install-final/orbit_events_kafka/transport.py`
-- `.tox/wheel-install/orbit_events_kafka/__init__.py`
-- `.tox/wheel-install/orbit_events_kafka/config.py`
-- `.tox/wheel-install/orbit_events_kafka/plugin.py`
-- `.tox/wheel-install/orbit_events_kafka/transport.py`
-- `src/orbit_events_kafka/__init__.py`
-- `src/orbit_events_kafka/config.py`
-- `src/orbit_events_kafka/plugin.py`
-- `src/orbit_events_kafka/transport.py`
-
 ## Public contract and scope
 
 ## Delivery contract and limits
@@ -58,8 +41,9 @@ does not provide broker-side deduplication or atomicity.
 
 The operator provisions DLQ topics, partitions, retention, ACLs, and monitoring. DLQ payloads may
 contain sensitive original data and need restricted readers. Topic creation, schema registry,
-outbox, and cross-service transactions remain outside this adapter. No live Kafka broker test is
-claimed by the fake-client suite.
+outbox, and cross-service transactions remain outside this adapter. Unit tests use deterministic
+client doubles; the opt-in live broker test is documented separately and is not part of the default
+suite.
 
 ## Boundary rules
 

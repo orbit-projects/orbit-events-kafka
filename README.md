@@ -4,8 +4,8 @@
 contract. It is installed independently; neither Core nor the in-process Core event bus gains an
 `aiokafka` dependency.
 
-Install Orbit Core, Orbit Events, and this adapter from the distributions or source checkouts
-selected for your application. The adapter declares Core and Events as package dependencies.
+Install Orbit Core, Orbit Events, and this adapter from the package sources configured for your
+application. The adapter declares Core and Events as package dependencies.
 
 ## Configure and publish
 
