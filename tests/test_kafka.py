@@ -299,6 +299,41 @@ async def test_failed_unsubscribe_stop_remains_owned_for_transport_close_retry()
 
 
 @pytest.mark.asyncio
+async def test_failed_consumer_start_retains_client_when_cleanup_fails() -> None:
+    """A failed startup cleanup remains owned until a later close can stop the client."""
+    consumers: list[FakeConsumer] = []
+
+    class FailStartFailFirstStopConsumer(FakeConsumer):
+        def __init__(self, topic: str, **options: object) -> None:
+            super().__init__(topic, **options)
+            self.stop_attempts = 0
+
+        async def start(self) -> None:
+            raise RuntimeError("private broker startup detail")
+
+        async def stop(self) -> None:
+            self.stop_attempts += 1
+            if self.stop_attempts == 1:
+                raise RuntimeError("private cleanup detail")
+            await super().stop()
+
+    def create_consumer(topic: str, **options: object) -> FailStartFailFirstStopConsumer:
+        consumer = FailStartFailFirstStopConsumer(topic, **options)
+        consumers.append(consumer)
+        return consumer
+
+    transport = KafkaEventTransport(make_config(), consumer_factory=create_consumer)
+    with pytest.raises(KafkaTransportError, match="subscribe") as failure:
+        await transport.subscribe("orders.created", _ignore_event)
+    assert "private" not in str(failure.value)
+    assert consumers[0].stop_attempts == 1
+
+    await transport.close()
+    assert consumers[0].stop_attempts == 2
+    assert consumers[0].stopped
+
+
+@pytest.mark.asyncio
 async def test_close_retries_consumer_and_producer_resources_that_failed_to_stop() -> None:
     """Partial shutdown retains only clients whose vendor stop operation failed."""
     consumers: list[FakeConsumer] = []

@@ -19,7 +19,6 @@ import asyncio
 import logging
 import re
 from collections.abc import AsyncIterator, Callable
-from contextlib import suppress
 from dataclasses import dataclass
 from typing import Any, Protocol
 from uuid import UUID, uuid4
@@ -131,6 +130,7 @@ class KafkaEventTransport(EventTransport):
         self._state_lock = asyncio.Lock()
         self._close_lock = asyncio.Lock()
         self._subscriptions: dict[UUID, _Subscription] = {}
+        self._orphan_consumers: list[_Consumer] = []
         self._event_tokens: dict[str, UUID] = {}
         self._failed: set[UUID] = set()
         self._closed = False
@@ -230,15 +230,28 @@ class KafkaEventTransport(EventTransport):
                 enable_auto_commit=False,
                 auto_offset_reset="earliest",
             )
+            # A failed or cancelled start can still leave client resources to close. Retain
+            # ownership until stop succeeds so the application can retry cleanup later.
+            self._orphan_consumers.append(consumer)
             try:
                 await consumer.start()
             except asyncio.CancelledError:
-                await consumer.stop()
+                try:
+                    await consumer.stop()
+                except Exception:
+                    pass
+                else:
+                    self._orphan_consumers.remove(consumer)
                 raise
             except Exception:
-                with suppress(Exception):
+                try:
                     await consumer.stop()
+                except Exception:
+                    pass
+                else:
+                    self._orphan_consumers.remove(consumer)
                 raise KafkaTransportError("subscribe") from None
+            self._orphan_consumers.remove(consumer)
             token = uuid4()
             task = asyncio.create_task(self._consume(token, event_name, consumer, handler))
             self._subscriptions[token] = _Subscription(event_name, consumer, handler, task)
@@ -370,6 +383,15 @@ class KafkaEventTransport(EventTransport):
                     return_exceptions=True,
                 )
             failures: list[Exception] = []
+            for consumer in tuple(self._orphan_consumers):
+                try:
+                    await consumer.stop()
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:
+                    failures.append(exc)
+                else:
+                    self._orphan_consumers.remove(consumer)
             for _token, subscription in subscriptions:
                 try:
                     await subscription.consumer.stop()
