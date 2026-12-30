@@ -1,50 +1,29 @@
-# Orbit Events Kafka: architecture and boundaries
+# Architecture and boundaries
 
 ## Responsibility
 
-`orbit-events-kafka` is an optional Apache Kafka transport for Orbit Core's typed `EventTransport`
-contract. It is installed independently; neither Core nor the in-process Core event bus gains an
-`aiokafka` dependency.
+`orbit-events-kafka` implements Orbit Core's asynchronous event transport over Apache Kafka. It is
+an optional adapter: Core and the in-process event bus do not depend on the Kafka client.
 
-```bash
-python -m pip install orbit-core orbit-events-kafka
-```
+The adapter owns one producer and the consumers created by its subscriptions. `KafkaTransportPlugin`
+registers the transport with the application and closes it during shutdown. Provider settings and
+client errors stay inside the adapter; callers use Orbit events and sanitized transport errors.
 
-## Declared dependencies
+## Delivery
 
-The following dependency declarations come from the checked-in manifests. Optional groups and development dependencies are called out separately.
+Events are encoded as CloudEvents 1.0 structured JSON and written to
+`<topic_prefix>.<event_name>`. Consumers disable automatic offset commits. A source offset is
+committed after its handler completes, or after a configured dead-letter write is acknowledged.
+Handler retries are finite. Exhausted handlers stop their consumer and leave the source offset
+uncommitted for later delivery.
 
-### `pyproject.toml`
-- `aiokafka>=0.12,<1`
-- `orbit-core>=0.1.0a1,<0.2`
-- Optional `dev` group: `pytest>=8,<10`, `pytest-asyncio>=0.24,<2`, `ruff>=0.8,<1`, `mypy>=1.13,<2`.
+Delivery is at least once. Handler effects can be repeated after a process failure, rebalance, or
+commit failure, so handlers should be idempotent when duplicates matter. A dead-letter write and
+source commit are not one atomic transaction; the dead-letter record key identifies the source
+partition and offset to help recognize duplicates.
 
-Declared dependencies do not mean that optional providers or services are bundled with this package.
+## Limits
 
-## Public contract and scope
-
-## Delivery contract and limits
-
-Events use CloudEvents 1.0 structured JSON and are mapped to `<topic_prefix>.<event_name>`. The
-maximum encoded message size is configurable and bounded. Consumers disable automatic offset commits
-and commit only after the handler completes, providing at-least-once processing. A failed handler is
-retried a configured finite number of times with bounded backoff. Once retries are exhausted, that
-consumer stops without committing the failed offset; restarting/rebalancing the group can deliver it
-again. Inspect `failed_subscriptions` and application logs for stopped consumers.
-
-This is not exactly-once processing: handlers must be idempotent when duplicate delivery matters.
-Dead-letter delivery is opt-in through `KafkaConfig.dead_letter_topic`. The adapter publishes the
-unchanged payload and safe source metadata, waits for the broker acknowledgement, then commits the
-source offset. A failed publish leaves the source uncommitted. A commit failure after a successful
-DLQ publish can produce a duplicate; the key identifies the source topic, partition, and offset but
-does not provide broker-side deduplication or atomicity.
-
-The operator provisions DLQ topics, partitions, retention, ACLs, and monitoring. DLQ payloads may
-contain sensitive original data and need restricted readers. Topic creation, schema registry,
-outbox, and cross-service transactions remain outside this adapter. Unit tests use deterministic
-client doubles; the opt-in live broker test is documented separately and is not part of the default
-suite.
-
-## Boundary rules
-
-Keep provider SDKs, credentials, transports, and provider-specific error translation in provider adapters. Keep reusable capability contracts in the matching capability package and lifecycle orchestration in Core. Apply the relevant layer for this repository and preserve the dependency direction shown above.
+The adapter does not provision topics, provide a schema registry or outbox, or make transactions
+across services. Operators provision and secure the event and optional dead-letter topics. The
+[operations guide](../operations/README.md) covers broker configuration and deployment concerns.

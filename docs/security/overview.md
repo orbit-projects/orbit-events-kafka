@@ -1,17 +1,23 @@
-# Orbit Events Kafka: security
+# Security
 
-## Package-specific security guidance
+## Broker access
 
-The README does not define separate package-specific security guarantees. Follow the implemented API and provider documentation; do not infer security properties that are not documented and tested.
+Use TLS for connections that cross a trusted network boundary. When SASL is required, this adapter
+supports PLAIN credentials over the configured Kafka security protocol. Store credentials outside
+source control and provide only the permissions needed for the application's event topics and
+consumer groups.
 
-## Credentials and sensitive data
+`KafkaConfig` stores SASL values as secret strings and omits them from its representation. The
+transport does not include vendor exception text or event payloads in its public transport errors.
+These controls do not replace broker ACLs, network policy, certificate validation, or secret
+rotation.
 
-Use least-privilege credentials and a secret manager for provider secrets. Do not commit secrets, tokens, private keys, personal data, request bodies, raw provider errors, or opaque cursors. Enable TLS certificate verification for remote services unless package documentation gives a narrowly scoped local-development exception.
+## Dead-letter data
 
-## Vulnerability disclosure
+A dead-letter record contains the original message bytes. Restrict read access and set retention and
+monitoring to match the sensitivity of event payloads. The adapter does not redact application data.
 
-Follow the repository [security policy](../../SECURITY.md). Do not post vulnerability details in public issues. The policy describes private reporting alternatives without claiming that a hosting-platform setting is enabled.
+## Reporting
 
-## Limits
-
-This page records source and package documentation, not an independent security audit. Validate the package, its provider SDKs, and its deployment configuration before production use.
+Follow the repository [security policy](../../SECURITY.md) for vulnerability reports. This guide
+describes package behavior; it is not an independent security audit.
