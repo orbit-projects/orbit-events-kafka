@@ -392,6 +392,48 @@ async def test_cancelled_close_keeps_consumer_for_a_later_cleanup_attempt() -> N
     assert consumers[0].stopped
 
 
+@pytest.mark.asyncio
+async def test_cancelled_producer_start_keeps_failed_cleanup_owned_for_close_retry() -> None:
+    started = asyncio.Event()
+
+    class SlowStartFailOnceStopProducer(FakeProducer):
+        def __init__(self, **options: object) -> None:
+            super().__init__(**options)
+            self.stop_attempts = 0
+
+        async def start(self) -> None:
+            started.set()
+            await asyncio.Event().wait()
+
+        async def stop(self) -> None:
+            self.stop_attempts += 1
+            if self.stop_attempts == 1:
+                raise RuntimeError("private startup cleanup detail")
+            await super().stop()
+
+    producers: list[SlowStartFailOnceStopProducer] = []
+
+    def create_producer(**options: object) -> SlowStartFailOnceStopProducer:
+        producer = SlowStartFailOnceStopProducer(**options)
+        producers.append(producer)
+        return producer
+
+    transport = KafkaEventTransport(make_config(), producer_factory=create_producer)
+    connection = asyncio.create_task(transport.check_connection())
+    await started.wait()
+    connection.cancel()
+
+    with pytest.raises(asyncio.CancelledError):
+        await connection
+
+    assert producers[0].stop_attempts == 1
+    with pytest.raises(KafkaTransportError, match="connect"):
+        await transport.check_connection()
+    await transport.close()
+    assert producers[0].stop_attempts == 2
+    assert producers[0].stopped
+
+
 async def _ignore_event(event: Event[Any]) -> None:
     """No-op handler for lifecycle tests that do not publish records."""
     del event

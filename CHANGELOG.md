@@ -4,6 +4,7 @@ Notable user-facing changes are recorded here.
 
 ## Unreleased
 
+- Retain Kafka producer ownership when startup cleanup fails so transport shutdown can retry it.
 - Remove generated test-environment and source-tree file listings from the architecture guide.
 - Add an opt-in live Kafka publish/consume integration check.
 - Remove the workspace-specific sibling checkout installation example.

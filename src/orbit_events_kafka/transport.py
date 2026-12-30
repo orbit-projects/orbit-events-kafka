@@ -125,6 +125,7 @@ class KafkaEventTransport(EventTransport):
         self._producer_factory = producer_factory or AIOKafkaProducer
         self._consumer_factory = consumer_factory or AIOKafkaConsumer
         self._producer: _Producer | None = None
+        self._producer_ready = False
         self._producer_lock = asyncio.Lock()
         self._publish_lock = asyncio.Lock()
         self._state_lock = asyncio.Lock()
@@ -178,19 +179,33 @@ class KafkaEventTransport(EventTransport):
         async with self._producer_lock:
             if self._closed:
                 raise KafkaTransportError("publish")
-            if self._producer is None:
-                producer = self._producer_factory(**self.config.client_options())
+            if self._producer is not None:
+                if not self._producer_ready:
+                    raise KafkaTransportError("connect")
+                return self._producer
+            producer = self._producer_factory(**self.config.client_options())
+            # Keep ownership before startup so a failed or cancelled cleanup remains retryable.
+            self._producer = producer
+            try:
+                await producer.start()
+            except asyncio.CancelledError:
                 try:
-                    await producer.start()
-                except asyncio.CancelledError:
                     await producer.stop()
-                    raise
                 except Exception:
-                    with suppress(Exception):
-                        await producer.stop()
-                    raise KafkaTransportError("connect") from None
-                self._producer = producer
-            return self._producer
+                    pass
+                else:
+                    self._producer = None
+                raise
+            except Exception:
+                try:
+                    await producer.stop()
+                except Exception:
+                    pass
+                else:
+                    self._producer = None
+                raise KafkaTransportError("connect") from None
+            self._producer_ready = True
+            return producer
 
     async def check_connection(self) -> None:
         """Establish the configured producer connection without publishing an event."""
@@ -381,6 +396,7 @@ class KafkaEventTransport(EventTransport):
                         async with self._producer_lock:
                             if self._producer is producer:
                                 self._producer = None
+                                self._producer_ready = False
             if failures:
                 raise KafkaTransportError("close") from None
 
